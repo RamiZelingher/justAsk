@@ -11,7 +11,36 @@ function content($html) {
     $html = (string)$html;
     $html = str_replace('href="/theory/', 'href="theory.php?id=', $html);
     $html = str_replace('src="/media/', 'src="media/', $html);
+    // the stored name may differ in letter case from the file (Vs9tsg090.gif / VS9TSG090.gif): Windows finds the
+    // file anyway, a Linux server does not, so use the file's real name
+    $html = preg_replace_callback('~src="media/([^"]+)"~', function ($m) {
+        $map = media_names();
+        $real = $map[strtolower($m[1])] ?? $m[1];
+        return 'src="media/' . $real . '"';
+    }, $html);
     return $html;
+}
+
+/** Lower-case path => real path of every file under media/ (cached in media/.names.json, rebuilt when media/ changes). */
+function media_names() {
+    static $map = null;
+    if ($map !== null) return $map;
+    $dir = dirname(__DIR__) . '/media';
+    $cache = $dir . '/.names.json';
+    $stamp = @filemtime($dir);
+    foreach (glob($dir . '/*', GLOB_ONLYDIR) ?: [] as $d) $stamp = max($stamp, @filemtime($d));
+    if (is_file($cache)) {
+        $c = json_decode((string)file_get_contents($cache), true);
+        if (is_array($c) && ($c['stamp'] ?? 0) === $stamp) return $map = $c['names'];
+    }
+    $map = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+    foreach ($it as $f) {
+        $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($dir) + 1));
+        $map[strtolower($rel)] = $rel;
+    }
+    @file_put_contents($cache, json_encode(['stamp' => $stamp, 'names' => $map]));
+    return $map;
 }
 
 /* ---- translated content -------------------------------------------------------------

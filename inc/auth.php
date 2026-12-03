@@ -45,6 +45,12 @@ function user_tables() {
     // users.course (added 21 Nov 2026)
     try { db()->query('SELECT course FROM users LIMIT 1'); }
     catch (PDOException $e) { db()->exec("ALTER TABLE users ADD COLUMN course VARCHAR(30) NULL AFTER lang"); }
+    // question_audio (added 2 Dec 2026): sample-lesson recordings
+    try { db()->query('SELECT 1 FROM question_audio LIMIT 1'); }
+    catch (PDOException $e) {
+        $sql = preg_replace('/^--.*$/m', '', file_get_contents(dirname(__DIR__) . '/db/question_audio.sql'));
+        foreach (preg_split('/;\s*\n/', $sql) as $st) { if (trim($st) !== '') db()->exec($st); }
+    }
     $ok = true;
 }
 

@@ -52,6 +52,10 @@ if (file_exists($lock) && !$force && !$run) {
         foreach (preg_split('/;\s*\n/', preg_replace('/^--.*$/m', '', file_get_contents(__DIR__ . '/db/users.sql'))) as $sql) {
             if (trim($sql) !== '') { $pdo->exec($sql); $n1++; }
         }
+        // sample-lesson recordings: created only when missing, never dropped (db/question_audio.sql)
+        foreach (preg_split('/;\s*\n/', preg_replace('/^--.*$/m', '', file_get_contents(__DIR__ . '/db/question_audio.sql'))) as $sql) {
+            if (trim($sql) !== '') { $pdo->exec($sql); $n1++; }
+        }
         $n2 = 0;
         $pdo->exec("USE `$db`");
         $pdo->exec('SET NAMES utf8mb4');
@@ -104,6 +108,9 @@ if (file_exists($lock) && !$force && !$run) {
         if (is_file($imp)) {
             foreach (json_decode(file_get_contents($imp), true)['statements'] as $sql) { $pdo->exec($sql); $n2++; }
         }
+        // drawings added to questions after the import (inc/figures.php)
+        require_once __DIR__ . '/inc/figures.php';
+        apply_question_figures($pdo);
         $pdo->commit();
         $counts = [];
         foreach (['questions' => 'שאלות', 'hints' => 'רמזים', 'solution_steps' => 'שלבי פתרון', 'theory_items' => 'פריטי רקע תאורטי'] as $t => $label) {

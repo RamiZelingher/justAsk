@@ -13,6 +13,7 @@ install.lock
 db/*
 !db/schema.sql
 !db/users.sql
+!db/question_audio.sql
 
 # --- backups and leftovers ---
 *.bak*
